@@ -80,12 +80,6 @@ window.NASTAVENI = {
       nadpis: "Jak dobře mě znáš?",
       otazky: [
         {
-          text: "Co mám na světě úplně nejradši?",
-          odpovedi: ["Spánek", "Jídlo", "Počítač", "Mě"],
-          spravne: 3,
-          vedle: ["Těsné druhé místo.", "Blízko, ale ne.", "Tak tohle trochu zabolelo.", ""]
-        },
-        {
           text: "Kdo má u nás doma vždycky pravdu?",
           odpovedi: ["Můj kluk", "Já, samozřejmě", "Google"],
           spravne: 1,
