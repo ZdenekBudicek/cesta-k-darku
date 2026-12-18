@@ -86,10 +86,22 @@ window.NASTAVENI = {
           vedle: ["Kéž by.", "", "Ani ten si netroufne odporovat."]
         },
         {
+          text: "Kdo z nás dvou je roztomilejší?",
+          odpovedi: ["Ty", "Remíza", "Já, a ani to není těsné"],
+          spravne: 2,
+          vedle: ["Lichotíš mi, ale ne.", "Hezký pokus.", ""]
+        },
+        {
           text: "Co bych si přál pod stromeček?",
           odpovedi: ["Ponožky", "Prý vůbec nic", "Mě s mašlí na hlavě"],
           spravne: 2,
           vedle: ["Ty dostanu tak jako tak.", "To se jen tak říká.", ""]
+        },
+        {
+          text: "Jak poznáš, že tě mám rád?",
+          odpovedi: ["Říkám to pořád", "Nechám ti poslední kousek pizzy", "Udělal jsem ti kvůli tomu celý web"],
+          spravne: 2,
+          vedle: ["To taky. Ale je tu lepší důkaz.", "To už je skoro žádost o ruku.", ""]
         }
       ],
       vyhra: "Plný počet. Znáš mě až moc dobře."

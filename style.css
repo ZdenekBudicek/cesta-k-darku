@@ -95,6 +95,8 @@ h1:focus-visible, h2:focus-visible { outline: none; }
 @keyframes plesk { to { transform: scale(2.6); opacity: 0; } }
 .odpovezeno .ne { opacity: .25; transition: opacity .3s; }
 .odpovedi { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 22px; max-width: 46rem; }
+.odpovedi .jmenovka { max-width: 100%; }
+.odpovedi .jmenovka span { white-space: normal; text-wrap: balance; }
 .skrtnuta span { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .55; }
 .skrtnuta { cursor: default; animation: zatres .35s; }
 @keyframes zatres { 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } }
