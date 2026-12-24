@@ -92,12 +92,6 @@ window.NASTAVENI = {
           vedle: ["Lichotíš mi, ale ne.", "Hezký pokus.", ""]
         },
         {
-          text: "Co bych si přál pod stromeček?",
-          odpovedi: ["Ponožky", "Prý vůbec nic", "Mě s mašlí na hlavě"],
-          spravne: 2,
-          vedle: ["Ty dostanu tak jako tak.", "To se jen tak říká.", ""]
-        },
-        {
           text: "Jak poznáš, že tě mám rád?",
           odpovedi: ["Říkám to pořád", "Nechám ti poslední kousek pizzy", "Udělal jsem ti kvůli tomu celý web"],
           spravne: 2,
@@ -114,9 +108,9 @@ window.NASTAVENI = {
     },
     {
       typ: "otazka", ne: "meni",
-      text: "Slibuješ, že ses nesnažila zjistit, co dostaneš?",
+      text: "Jsem nejlepší kluk na světě?",
       hlasky: ["Vida, obě tlačítka jsou najednou zajedno."],
-      poAno: "Dělám, že ti věřím."
+      poAno: "Nikdo tě nenutil. Skoro."
     },
     {
       typ: "hra", hra: "stromecek", cil: 5,
