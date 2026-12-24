@@ -92,6 +92,12 @@ window.NASTAVENI = {
           vedle: ["Lichotíš mi, ale ne.", "Hezký pokus.", ""]
         },
         {
+          text: "Jak dlouho trval tenhle web?",
+          odpovedi: ["Pět minut", "Celý rok", "Nevím, ale zasloužíš si za něj pusu"],
+          spravne: 2,
+          vedle: ["Děkuju za důvěru.", "Tolik zase ne. Ale hezky se to poslouchá.", ""]
+        },
+        {
           text: "Jak poznáš, že tě mám rád?",
           odpovedi: ["Říkám to pořád", "Nechám ti poslední kousek pizzy", "Udělal jsem ti kvůli tomu celý web"],
           spravne: 2,
