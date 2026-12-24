@@ -1,8 +1,13 @@
 /* Průběh celé cesty: úvod → kroky z nastaveni.js → rozbalení → dárek. */
 (function () {
   const N = window.NASTAVENI, scena = document.getElementById("scena");
-  const KLIC = "darek-krok";
+  const KLIC = "darek-krok-2";
+  const KLIC_NE = "darek-ne";
   let krok = -1, uklid = null;
+  /* kolikrát zkusila NE; na konci se to dozví */
+  let neKliku = 0;
+  try { neKliku = parseInt(localStorage.getItem(KLIC_NE), 10) || 0; } catch (e) {}
+  function pocitejNe(n) { neKliku = n; try { localStorage.setItem(KLIC_NE, n); } catch (e) {} }
 
   function T(t) { return String(t || "").replace(/\{osloveni\}/g, N.osloveni || ""); }
   function h(tag, trida, text) {
@@ -36,6 +41,7 @@
   /* ---------- řetěz žárovek nahoře = postup ---------- */
   const retez = document.getElementById("retez");
   function kresliRetez() {
+    if (!retez.clientWidth) return;
     const n = N.kroky.length, w = retez.clientWidth, m = Math.min(26, w * 0.05), d = (w - 2 * m) / n, y = 10;
     let cesta = `M0 ${y - 8}L${m} ${y}`, zar = "";
     for (let i = 0; i < n; i++) {
@@ -50,6 +56,8 @@
   new ResizeObserver(kresliRetez).observe(retez);
 
   function jdiNa(k) {
+    if (k > 0 && k === krok + 1 && N.kroky[krok].typ === "hra") KRAJINA.prelet();
+    if (k === 0) pocitejNe(0);
     krok = k; kresliRetez();
     KRAJINA.postup(Math.max(0, k) / (N.kroky.length + 1));
     if (k >= N.kroky.length) { uloz(k); return rozbaleni(); }
@@ -88,7 +96,7 @@
 
     function rekni() {
       const t = (o.hlasky || [])[pocet % Math.max(1, (o.hlasky || []).length)];
-      pocet++;
+      pocet++; pocitejNe(neKliku + 1);
       if (!t) return;
       hlaska.textContent = T(t);
       hlaska.classList.remove("nova"); void hlaska.offsetWidth; hlaska.classList.add("nova");
@@ -236,20 +244,24 @@
     const hlava = h("div", "hlava");
     hlava.append(h("h2", "", n.nadpis), h("p", "", n.text));
     ram.append(h("div", "papir"), deska); s.append(hlava, skore, ram);
-    function vzkaz(text, tlacitko, fn) {
+    function vzkaz(text, tlacitko, fn, dodatek) {
       const o = h("div", "vzkaz"), b = jmenovka(tlacitko, "ano");
       b.onclick = function () { o.remove(); fn(); };
-      o.append(h("p", "", text), b); deska.append(o);
+      o.append(h("p", "", text)); if (dodatek) o.append(h("p", "dodatek", dodatek)); o.append(b); deska.append(o);
       /* ať se omylem neodklikne rozjetým mezerníkem nebo prstem */
       b.disabled = true; setTimeout(function () { b.disabled = false; b.focus({ preventScroll: true }); }, 450);
     }
     ukaz(s);
     uklid = HRY[n.hra](deska, n, {
       skore: function (t) { skore.textContent = t; },
-      hotovo: function () {
+      otres: function () {
+        if (navigator.vibrate) navigator.vibrate(60);
+        if (!KRAJINA.klid && ram.animate) ram.animate([0, -9, 8, -5, 3, 0].map(function (x) { return { transform: `translateX(${x}px)` }; }), { duration: 320 });
+      },
+      hotovo: function (dodatek) {
         ZVUK.vyhra();
         const r = deska.getBoundingClientRect(); KRAJINA.konfetky(r.left + r.width / 2, r.top + r.height * 0.4, 80);
-        vzkaz(n.vyhra || "Hotovo.", "Pokračovat", dal);
+        vzkaz(n.vyhra || "Hotovo.", "Pokračovat", dal, dodatek);
       },
       prohra: function (t, znovu) { ZVUK.vedle(); vzkaz(t, "Zkusit znovu", znovu); }
     });
@@ -278,7 +290,7 @@
       zamek = true; k++; b.classList.add("k" + k);
       if (k < 3) { ZVUK.cink(k * 2); pokyn.textContent = T(R.pokyny[k]); casovac = setTimeout(function () { zamek = false; }, 500); }
       else {
-        pokyn.textContent = ""; ZVUK.fanfara(); document.body.classList.add("zableskne");
+        pokyn.textContent = ""; ZVUK.vyhra(); document.body.classList.add("zableskne");
         casovac = setTimeout(function () { finale(); setTimeout(function () { document.body.classList.remove("zableskne"); }, 500); }, KRAJINA.klid ? 100 : 1250);
       }
     };
@@ -286,24 +298,37 @@
     uklid = function () { clearTimeout(casovac); };
   }
 
-  /* ---------- dárek ---------- */
+  /* ---------- dárek: nejdřív zamrzlý, po setření námrazy se odhalí ---------- */
   function finale() {
-    const D = N.darek, s = h("section", "finale"), naklon = h("div", "naklon"), ram = h("figure", "ram");
-    krok = N.kroky.length; KRAJINA.postup(1); uloz(null);
-    const obal = h("div", "obal"), img = h("img"); img.src = D.obrazek; img.alt = D.jmeno + ", " + D.popis; img.width = 1456; img.height = 1076;
+    const D = N.darek, s = h("section", "finale zamrzle"), naklon = h("div", "naklon"), ram = h("figure", "ram");
+    krok = N.kroky.length; KRAJINA.postup(1);
+    const obal = h("div", "obal"), img = h("img"); img.src = D.obrazek; img.alt = ""; img.width = 1456; img.height = 1076;
     obal.append(img);
     const cap = h("figcaption"); cap.append(h("strong", "", D.jmeno), h("span", "", D.popis));
     ram.append(h("div", "papir"), obal, cap); naklon.append(ram);
-    s.append(h("h1", "", D.nadpis), naklon, h("p", "hlaska", D.vzkaz + (N.podpis ? " " + N.podpis : "")));
+    const nadpis = h("h1", "", D.zamrzly), pod = h("p", "hlaska", D.setri), casy = [];
+    pod.setAttribute("aria-live", "polite");
+    s.append(nadpis, naklon, pod);
     const znovu = h("button", "znovu", "Projít si to celé znovu"); znovu.type = "button";
     znovu.onclick = function () { jdiNa(0); };
-    s.append(znovu);
-    ukaz(s);
-    const casy = [0, 700, 1600, 2800].map(function (t, i) {
-      return setTimeout(function () { KRAJINA.konfetky(innerWidth * [0.5, 0.2, 0.8, 0.5][i], innerHeight * 0.55, 90); }, t);
+    const pomoz = h("button", "znovu", "Setřít to za mě"); pomoz.type = "button";
+    s.append(pomoz);
+    const led = NAMRAZA(obal, function () {
+      uloz(null); ZVUK.fanfara();
+      s.classList.remove("zamrzle"); s.classList.add("odhaleno");
+      img.alt = D.jmeno + ", " + D.popis;
+      nadpis.textContent = T(D.nadpis);
+      pod.textContent = T(D.vzkaz + (N.podpis ? " " + N.podpis : ""));
+      pomoz.replaceWith(h("p", "bilance", neKliku ? D.bilance.replace("{pocet}", neKliku) : D.bilanceNula), znovu);
+      nadpis.focus({ preventScroll: true });
+      [0, 700, 1600, 2800].forEach(function (t, i) {
+        casy.push(setTimeout(function () { KRAJINA.konfetky(innerWidth * [0.5, 0.2, 0.8, 0.5][i], innerHeight * 0.55, 90); }, t));
+      });
     });
+    pomoz.onclick = led.dokonci;
+    ukaz(s);
     function tah(e) {
-      if (KRAJINA.klid || e.pointerType !== "mouse") return;
+      if (KRAJINA.klid || s.classList.contains("zamrzle") || e.pointerType !== "mouse") return;
       naklon.style.transform = `rotateY(${(e.clientX / innerWidth - 0.5) * 14}deg) rotateX(${(0.5 - e.clientY / innerHeight) * 10}deg)`;
       naklon.style.setProperty("--lesk", (e.clientX / innerWidth * 100) + "%");
     }
@@ -312,6 +337,7 @@
   }
 
   /* ---------- start ---------- */
+  if (!window.obnovuju) try { sessionStorage.removeItem("darek-pokus"); } catch (e) {}
   const zvuk = document.getElementById("zvuk");
   function popisZvuku(z) { zvuk.textContent = z ? "Zvuk zapnutý" : "Zvuk vypnutý"; zvuk.setAttribute("aria-pressed", z); }
   popisZvuku(ZVUK.jeZapnuto());

@@ -17,7 +17,7 @@
       hudba.connect(hlavni);
       koleda();
     }
-    if (ctx.state === "suspended") ctx.resume();
+    if (ctx.state !== "running") ctx.resume();   /* iOS zná i stav "interrupted" */
   }
 
   function ton(freq, za, delka, hlasitost, tvar, kam) {
@@ -77,6 +77,7 @@
     },
     cink: function (i) { zvonek([523, 587, 659, 784, 880, 1047][(i || 0) % 6], 0, 0.16); },
     ozdoba: function (i) { zvonek([392, 494, 587, 698, 880][i % 5], 0, 0.2); },
+    led: function () { ton(1700 + Math.random() * 1400, 0, 0.07, 0.018, "triangle"); },
     vedle: function () { ton(196, 0, 0.22, 0.12, "triangle"); ton(147, 0.12, 0.3, 0.12, "triangle"); },
     uhyb: function () { ton(700, 0, 0.09, 0.06, "triangle"); ton(980, 0.05, 0.1, 0.05, "triangle"); },
     karta: function () { ton(330, 0, 0.07, 0.07, "triangle"); },

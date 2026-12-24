@@ -107,10 +107,10 @@ window.NASTAVENI = {
       vyhra: "Plný počet. Znáš mě až moc dobře."
     },
     {
-      typ: "hra", hra: "cukrovi", cil: 15,
+      typ: "hra", hra: "cukrovi", cil: 25,
       nadpis: "Cukroví padá z nebe",
-      text: "Chytej cukroví do ošatky. Uhlí nech spadnout, to dostávají zlobivé děti.",
-      vyhra: "Tohle do Štědrého dne nevydrží."
+      text: "Chytej cukroví do ošatky, pět kousků v řadě a počítá se dvakrát. Uhlí nech spadnout.",
+      vyhra: "Do večera z toho nezbyde ani drobek."
     },
     {
       typ: "otazka", ne: "meni",
@@ -122,7 +122,13 @@ window.NASTAVENI = {
       typ: "hra", hra: "stromecek", cil: 5,
       nadpis: "Rozsviť stromeček",
       text: "Dívej se, v jakém pořadí se ozdoby rozsvítí, a pak to zopakuj.",
-      vyhra: "Stromeček svítí. Už zbývá jen jedno."
+      vyhra: "Stromeček svítí. Chybí pod ním jen dárek."
+    },
+    {
+      typ: "hra", hra: "sane",
+      nadpis: "Dovez dárek domů",
+      text: "Vyhýbej se komínům a mrakům. Dárek je křehký, tak opatrně.",
+      vyhra: "Dárek je v bezpečí doma. Zbývá poslední otázka."
     },
     {
       typ: "otazka", ne: "shodi",
@@ -142,10 +148,15 @@ window.NASTAVENI = {
   },
 
   darek: {
+    zamrzly: "Cestou to zamrzlo",
+    setri: "Setři námrazu a uvidíš, co je pod ní.",
     nadpis: "Veselé Vánoce, {osloveni}!",
     obrazek: "obrazky/prekvapeni.jpg",
     jmeno: "Stray Kids",
     popis: "2027 Season’s Greetings: Paper Tale",
-    vzkaz: "Zasloužila sis ho. Každým kliknutím na ANO."
+    vzkaz: "Zasloužila sis ho. Každým kliknutím na ANO.",
+    /* {pocet} = kolikrát zkusila kliknout na NE */
+    bilance: "Mimochodem, NE jsi zkusila {pocet}×. Neprošlo ani jednou.",
+    bilanceNula: "Mimochodem, NE jsi nezkusila ani jednou. Věděl jsem to."
   }
 };

@@ -1,6 +1,7 @@
 /* Minihry. Každá dostane desku (element), nastavení a sadu funkcí:
      skore(text)            přepíše počítadlo nad deskou
-     hotovo()               hra je vyhraná
+     hotovo(dodatek)        hra je vyhraná, dodatek se připíše pod hlášku
+     otres()                zatřese deskou (a mobilem)
      prohra(text, znovu)    ukáže hlášku s tlačítkem, které hru spustí znovu
    a vrací funkci, která po hře uklidí. */
 window.HRY = (function () {
@@ -40,10 +41,30 @@ window.HRY = (function () {
     c.fillStyle = "rgba(255,255,255,.6)"; c.beginPath(); c.arc(x - r * 0.3, y - r * 0.35, r * 0.26, 0, 6.3); c.fill();
   }
 
+  /* drobné částice: záblesk při zisku, stopa za saněmi */
+  function jiskry() {
+    const a = [];
+    return {
+      pridej: function (x, y, barva, pocet) {
+        for (let i = 0; i < pocet; i++) { const u = Math.random() * 6.3, v = 50 + Math.random() * 150; a.push({ x: x, y: y, vx: Math.cos(u) * v, vy: Math.sin(u) * v, z: 1, r: 1.5 + Math.random() * 3, b: barva }); }
+      },
+      stopa: function (x, y) { a.push({ x: x, y: y, vx: -90, vy: 10 + Math.random() * 24, z: 1, r: 1 + Math.random() * 2.2, b: Math.random() < 0.5 ? "#ffcf6b" : "#f4f7fc" }); },
+      kresli: function (c, dt) {
+        for (let i = a.length - 1; i >= 0; i--) {
+          const q = a[i]; q.z -= dt * 1.7;
+          if (q.z <= 0) { a.splice(i, 1); continue; }
+          q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - 2 * dt; q.vy *= 1 - 2 * dt;
+          c.globalAlpha = q.z; c.fillStyle = q.b; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 6.3); c.fill();
+        }
+        c.globalAlpha = 1;
+      }
+    };
+  }
+
   /* ---------- Světelný řetěz (had) ---------- */
   function had(deska, n, api) {
-    const G = 14, B = 30, R = G * B, p = platno(deska, R, R), c = p.c;
-    let cil = n.cil || 8, pokusy = 0, s;
+    const G = 14, B = 30, R = G * B, p = platno(deska, R, R), c = p.c, blesk = jiskry();
+    let cil = n.cil || 8, s;
     const napoveda = document.createElement("p");
     napoveda.className = "napoveda";
     napoveda.textContent = dotyk ? "Přejeď prstem, kam má jet" : "Rozjeď to šipkami nebo WASD";
@@ -67,7 +88,9 @@ window.HRY = (function () {
       if (s.konec) return;
       const posl = s.fronta.length ? s.fronta[s.fronta.length - 1] : s.smer;
       if (!s.bezi) {
-        if (x === -1) return;            /* hlava kouká doprava */
+        if (x === -1) {                  /* první tah doleva: řetěz se otočí */
+          s.telo.reverse(); s.minule = s.telo.slice(); s.smer = { x: -1, y: 0 };
+        }
         s.bezi = true; napoveda.hidden = true;
       }
       if ((posl.x === x && posl.y === y) || (posl.x === -x && posl.y === -y) || s.fronta.length > 2) return;
@@ -79,7 +102,7 @@ window.HRY = (function () {
       const sni = h.x === s.jidlo.x && h.y === s.jidlo.y;
       const zbytek = sni ? s.telo : s.telo.slice(0, -1);
       if (zbytek.some(function (t) { return t.x === h.x && t.y === h.y; })) {
-        s.konec = true; pokusy++;
+        s.konec = true; api.otres();
         const novyCil = Math.max(4, cil - 2), sleva = novyCil < cil;
         cil = novyCil;
         api.prohra(sleva ? "Zamotalo se to. Nevadí, slevím ti na " + cil + (cil < 5 ? " žárovky." : " žárovek.") : "Zamotalo se to. Ještě jednou.", novy);
@@ -89,6 +112,7 @@ window.HRY = (function () {
       s.telo = [h].concat(zbytek);
       if (sni) {
         s.skore++; ZVUK.cink(s.skore); pocitej();
+        blesk.pridej((h.x + 0.5) * B, (h.y + 0.5) * B, BARVY[(s.skore - 1) % 4], 16);
         if (s.skore >= cil) { s.konec = true; api.hotovo(); } else jidlo();
       }
     }
@@ -99,7 +123,7 @@ window.HRY = (function () {
       return { x: (b.x + (a.x - b.x) * t + 0.5) * B, y: (b.y + (a.y - b.y) * t + 0.5) * B };
     }
     const stop = smycka(function (dt, cas) {
-      const TIK = 0.165;
+      const TIK = Math.max(0.125, 0.17 - s.skore * 0.005);   /* postupně zrychluje */
       if (s.bezi && !s.konec) { s.cas += dt; while (s.cas >= TIK && !s.konec) { s.cas -= TIK; tik(); } }
       const t = s.bezi ? s.cas / TIK : 1;
       c.fillStyle = "#16294f"; c.fillRect(0, 0, R, R);
@@ -117,6 +141,7 @@ window.HRY = (function () {
       c.fillStyle = "#f4f7fc"; c.beginPath(); c.arc(h.x, h.y, 13, 0, 6.3); c.fill();
       c.fillStyle = "#16294f";
       [-1, 1].forEach(function (k) { c.beginPath(); c.arc(h.x + o.x * 5 - o.y * 4.6 * k, h.y + o.y * 5 + o.x * 4.6 * k, 2.4, 0, 6.3); c.fill(); });
+      blesk.kresli(c, dt);
     });
 
     const KL = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
@@ -153,7 +178,7 @@ window.HRY = (function () {
   }
   function pexeso(deska, n, api) {
     const balik = zamichej([0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5]);
-    let otocene = [], nalezeno = 0, zamek = false, casovac = 0;
+    let otocene = [], nalezeno = 0, pokusu = 0, zamek = false, casovac = 0;
     const mriz = document.createElement("div");
     mriz.className = "pexeso";
     HRY.stav = { balik: balik };
@@ -169,11 +194,11 @@ window.HRY = (function () {
         ZVUK.karta();
         otocene.push({ b: b, druh: druh, i: i });
         if (otocene.length < 2) return;
-        const dva = otocene; otocene = [];
+        const dva = otocene; otocene = []; pokusu++;
         if (dva[0].druh === dva[1].druh) {
           nalezeno++; pocitej(); ZVUK.cink(nalezeno);
           dva.forEach(function (k) { k.b.classList.add("nalezena"); });
-          if (nalezeno === 6) casovac = setTimeout(api.hotovo, 700);
+          if (nalezeno === 6) casovac = setTimeout(function () { api.hotovo("Stačilo ti " + pokusu + " tahů" + (pokusu <= 9 ? ", to už je skoro podezřelé." : ".")); }, 700);
         } else {
           zamek = true;
           casovac = setTimeout(function () {
@@ -190,11 +215,11 @@ window.HRY = (function () {
 
   /* ---------- Chytání cukroví ---------- */
   function cukrovi(deska, n, api) {
-    const W = 420, H = 420, p = platno(deska, W, H), c = p.c, cil = n.cil || 15;
-    const s = { x: W / 2, cilX: W / 2, veci: [], skore: 0, dalsi: 0.5, cas: 0, konec: false, texty: [], W: W };
+    const W = 420, H = 420, p = platno(deska, W, H), c = p.c, cil = n.cil || 15, blesk = jiskry();
+    const s = { x: W / 2, cilX: W / 2, veci: [], skore: 0, dalsi: 0.5, cas: 0, konec: false, texty: [], serie: 0, nejserie: 0, W: W };
     HRY.stav = s;
     const dr = { l: false, p: false };
-    function pocitej() { api.skore("Cukroví " + s.skore + " / " + cil); }
+    function pocitej() { api.skore("Cukroví " + Math.min(s.skore, cil) + " / " + cil + (s.serie >= 5 ? "  (dvojnásobek!)" : "")); }
 
     function kus(v) {
       c.save(); c.translate(v.x, v.y); c.rotate(v.r);
@@ -202,6 +227,12 @@ window.HRY = (function () {
         c.fillStyle = "#070d1c"; c.beginPath(); c.moveTo(-15, 4); c.lineTo(-9, -12); c.lineTo(6, -14); c.lineTo(16, -2); c.lineTo(9, 13); c.lineTo(-8, 13); c.closePath(); c.fill();
         c.strokeStyle = "#8296bb"; c.lineWidth = 1.6; c.stroke();
         c.fillStyle = "#3a4763"; c.beginPath(); c.moveTo(-9, -12); c.lineTo(6, -14); c.lineTo(0, -1); c.closePath(); c.fill();
+      } else if (v.typ === "hvezda") {
+        const g = c.createRadialGradient(0, 0, 4, 0, 0, 34); g.addColorStop(0, "rgba(255,207,107,.8)"); g.addColorStop(1, "rgba(255,207,107,0)");
+        c.fillStyle = g; c.beginPath(); c.arc(0, 0, 34, 0, 6.3); c.fill();
+        c.fillStyle = "#ffcf6b"; c.beginPath();
+        for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 20, u = i * 0.6283 - 1.57; c.lineTo(Math.cos(u) * r, Math.sin(u) * r); }
+        c.closePath(); c.fill();
       } else if (v.typ === "linecke") {
         c.fillStyle = "#eec489";
         for (let i = 0; i < 8; i++) { c.beginPath(); c.arc(Math.cos(i * 0.785) * 11, Math.sin(i * 0.785) * 11, 6, 0, 6.3); c.fill(); }
@@ -228,19 +259,22 @@ window.HRY = (function () {
         if (s.dalsi <= 0) {
           s.dalsi = 0.62 + Math.random() * 0.35;
           const typy = ["linecke", "rohlicek", "pernicek"];
-          s.veci.push({ x: 28 + Math.random() * (W - 56), y: -24, v: 135 + Math.min(70, s.cas * 2) + Math.random() * 40, r: Math.random() * 6, o: (Math.random() - 0.5) * 3, typ: Math.random() < 0.25 ? "uhli" : typy[Math.floor(Math.random() * 3)] });
+          s.veci.push({ x: 28 + Math.random() * (W - 56), y: -24, v: 135 + Math.min(70, s.cas * 2) + Math.random() * 40, r: Math.random() * 6, o: (Math.random() - 0.5) * 3, typ: Math.random() < 0.25 ? "uhli" : Math.random() < 0.08 ? "hvezda" : typy[Math.floor(Math.random() * 3)] });
         }
         for (let i = s.veci.length - 1; i >= 0; i--) {
           const v = s.veci[i]; v.y += v.v * dt; v.r += v.o * dt;
           if (v.y > H - 66 && v.y < H - 34 && Math.abs(v.x - s.x) < 46) {
             s.veci.splice(i, 1);
             const uhli = v.typ === "uhli";
-            s.skore = Math.max(0, s.skore + (uhli ? -2 : 1));
-            s.texty.push({ x: v.x, y: H - 70, t: uhli ? "−2" : "+1", z: 1, b: uhli ? "#ff9db0" : "#ffcf6b" });
+            s.serie = uhli ? 0 : s.serie + 1; s.nejserie = Math.max(s.nejserie, s.serie);
+            const zisk = uhli ? -2 : (v.typ === "hvezda" ? 3 : 1) * (s.serie >= 5 ? 2 : 1);
+            s.skore = Math.max(0, s.skore + zisk);
+            if (uhli) api.otres(); else blesk.pridej(v.x, H - 52, "#ffcf6b", 9);
+            s.texty.push({ x: v.x, y: H - 70, t: uhli ? "−2" : "+" + zisk, z: 1, b: uhli ? "#ff9db0" : "#ffcf6b" });
             if (uhli) ZVUK.vedle(); else ZVUK.cink(s.skore);
             pocitej();
-            if (s.skore >= cil) { s.konec = true; api.hotovo(); break; }
-          } else if (v.y > H + 30) s.veci.splice(i, 1);
+            if (s.skore >= cil) { s.konec = true; api.hotovo("Nejdelší série: " + s.nejserie + "."); break; }
+          } else if (v.y > H + 30) { s.veci.splice(i, 1); if (v.typ !== "uhli" && s.serie) { s.serie = 0; pocitej(); } }
         }
       }
       c.fillStyle = "#16294f"; c.fillRect(0, 0, W, H);
@@ -253,6 +287,7 @@ window.HRY = (function () {
       c.fillStyle = "#f4f7fc"; c.beginPath(); c.moveTo(-50, -20); c.lineTo(50, -20);
       for (let x = 40; x >= -50; x -= 20) c.arc(x, -12, 10, 0, Math.PI);
       c.fill(); c.fillStyle = "#c5304a"; c.fillRect(-50, -21, 100, 4); c.restore();
+      blesk.kresli(c, dt);
       c.font = "700 24px 'Alegreya Sans', sans-serif"; c.textAlign = "center";
       for (let i = s.texty.length - 1; i >= 0; i--) {
         const q = s.texty[i]; q.z -= dt * 1.3; q.y -= 46 * dt;
@@ -310,13 +345,13 @@ window.HRY = (function () {
     function stisk(i) {
       if (!hraje) return;
       rozsvit(i, 260);
-      if (poradi[kde] !== i) { hraje = false; svg.classList.remove("hraj"); za(ZVUK.vedle, 180); api.skore("Vedle, koukni znovu"); za(function () { prehraj("Dívej se ještě jednou"); }, 900); return; }
+      if (poradi[kde] !== i) { hraje = false; svg.classList.remove("hraj"); za(ZVUK.vedle, 180); api.otres(); api.skore("Vedle, koukni znovu"); za(function () { prehraj("Dívej se ještě jednou"); }, 900); return; }
       kde++;
       if (kde < poradi.length) return;
       hraje = false; svg.classList.remove("hraj");
       if (poradi.length >= cil) {
         za(function () { svg.classList.add("hotovo"); api.skore("Svítí!"); }, 350);
-        za(api.hotovo, 1300);
+        za(function () { api.hotovo(); }, 1300);
       } else { api.skore("Správně"); pridej(); za(prehraj, 600); }
     }
     ozdoby.forEach(function (o, i) {
@@ -327,5 +362,6 @@ window.HRY = (function () {
     return function () { casovace.forEach(clearTimeout); };
   }
 
-  return { had: had, pexeso: pexeso, cukrovi: cukrovi, stromecek: stromecek, stav: null };
+  return { had: had, pexeso: pexeso, cukrovi: cukrovi, stromecek: stromecek, stav: null,
+    pomoc: { platno: platno, smycka: smycka, jiskry: jiskry, dotyk: dotyk } };
 })();

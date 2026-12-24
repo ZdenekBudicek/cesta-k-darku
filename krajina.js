@@ -159,9 +159,24 @@
   sirka = innerWidth;
   postav();
 
+  /* silueta sobího spřežení přeletí oblohu, když se dohraje minihra */
+  function prelet() {
+    if (klid || !Element.prototype.animate) return;
+    const e = document.createElement("div"); e.className = "prelet";
+    e.innerHTML = '<svg viewBox="0 0 230 70"><g fill="none" stroke="#dfe9f9" stroke-width="4" stroke-linecap="round"><path d="M8 58H62Q74 57 72 46M20 48V58M52 48V58M66 38Q95 46 118 36M108 44L100 60M116 44L124 58M136 42L128 58M142 40L152 54M160 42L152 58M168 42L176 56M188 40L180 56M194 38L204 52"/><path stroke-width="2.6" d="M148 14L142 2M145 8L138 6M152 13L155 2M200 12L194 0M197 6L190 4M204 11L207 0"/></g><g fill="#dfe9f9"><path d="M6 20Q16 36 32 36H54Q66 34 66 24Q76 48 52 50H22Q6 46 6 20ZM26 18h20v18H26z"/><ellipse cx="125" cy="38" rx="20" ry="9"/><path d="M136 36L146 14L160 18L156 24L148 26L144 42Z"/><ellipse cx="177" cy="36" rx="20" ry="9"/><path d="M188 34L198 12L212 16L208 22L200 24L196 40Z"/></g><circle cx="213" cy="17" r="4" fill="#ff5d78"/></svg>';
+    krajina.appendChild(e);
+    const w = innerWidth, y = innerHeight;
+    e.animate([
+      { transform: `translate(-150px,${y * 0.2}px) rotate(-9deg)` },
+      { transform: `translate(${w * 0.5 - 65}px,46px) rotate(0deg)` },
+      { transform: `translate(${w + 40}px,${y * 0.13}px) rotate(8deg)` }
+    ], { duration: 3400, easing: "linear" }).onfinish = function () { e.remove(); };
+  }
+
   window.KRAJINA = {
     klid: klid,
     postup: function (p) { postup = Math.max(0, Math.min(1, p)); posun(); },
-    konfetky: konfetky
+    konfetky: konfetky,
+    prelet: prelet
   };
 })();
